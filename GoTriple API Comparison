@@ -1,0 +1,231 @@
+# GoTriple API Comparison: Standard API vs SKG-IF API
+
+## Overview Comparison
+
+| Aspect | Standard API | SKG-IF API |
+|--------|-------------|------------|
+| **URL Base** | `https://api.gotriple.eu/api/` | `https://api.gotriple.eu/api/skg-if/` |
+| **Version** | 1.6.0 (mature) | 0.1.0 (early stage) |
+| **Purpose** | Full-featured GoTriple platform API | Interoperability with other scholarly knowledge graphs |
+| **Standard Compliance** | GoTriple-specific | SKG-IF specification compliant |
+| **Primary Use Case** | Building GoTriple applications | Cross-platform scholarly data exchange |
+
+## Endpoints Comparison
+
+| Feature | Standard API | SKG-IF API |
+|---------|-------------|------------|
+| **Documents/Products** | `/api/documents` | `/api/skg-if/products` |
+| **Authors** | `/api/authors` | ❌ Not available |
+| **Projects** | `/api/projects` | ❌ Not available |
+| **Users** | `/api/users` | ❌ Not available |
+| **User Types** | `/api/user_types` | ❌ Not available |
+| **Total Endpoints** | 5 main entity types (10+ endpoints) | 1 entity type (2 endpoints) |
+
+## HTTP Methods
+
+| Method | Standard API | SKG-IF API |
+|--------|-------------|------------|
+| **GET** | ✅ All endpoints | ✅ All endpoints |
+| **POST** | ✅ Search endpoints (authors, documents, projects) | ❌ Not available |
+
+## Query Parameters
+
+| Parameter | Standard API | SKG-IF API |
+|-----------|-------------|------------|
+| **Search Query** | `q` (query string) | ❌ Not available (uses filters) |
+| **Pagination** | `page` & `size` (1-1000 items) | `page` & `page_size` (default: 10) |
+| **Filtering** | `fq` (complex, semicolon-separated) | `filter` (simple, comma-separated) |
+| **Aggregations** | `aggs` (multiple with parameters) | ❌ Not available |
+| **Sorting** | `sort` (multiple fields, asc/desc) | ❌ Not available |
+| **Special Flags** | `include_duplicates`, `include_long_names` | ❌ Not available |
+
+## Filter Capabilities
+
+| Filter Type | Standard API | SKG-IF API |
+|-------------|-------------|------------|
+| **Syntax** | `field:value1,value2;field2:value` | `field:value,field2:value` |
+| **Logic** | AND between filters, OR between values | AND between filters |
+| **Documents Filters** | topic, type, year, author, provider, datestamp, DOI, language, access conditions, cluster, duplicate, license, ISSN, ISBN, handle, PDF availability, claimable, suggested claims | product_type, identifiers (id, scheme), contributor names, title search, title+abstract search |
+| **Authors Filters** | id, open_to_collaboration, occupation, topic, languages, document count, registered_user | ❌ N/A |
+| **Projects Filters** | id, topic, year, funder, funding_scheme, organization, sponsor, in_progress | ❌ N/A |
+| **Advanced Features** | Range queries (e.g., `5-20`, `<5`, `>10`), date ranges, multiple year filtering | Basic equality only |
+
+## Response Formats
+
+| Aspect | Standard API | SKG-IF API |
+|--------|-------------|------------|
+| **Default Format** | JSON | JSON-LD |
+| **JSON Support** | ✅ `application/json` | ✅ `application/json` (via Accept header) |
+| **JSON-LD Support** | ✅ `application/ld+json` | ✅ `application/ld+json` (default) |
+| **JSON-LD Structure** | `@context`, `@type`, `@id` per item | `@context` at top level, `@graph` array |
+| **Pagination Meta** | `meta` object with detailed info | `meta` object (count, page, page_size) |
+| **Aggregations** | `aggs` object with facets | ❌ Not included |
+
+## Data Model - Documents/Products
+
+| Field | Standard API (Document) | SKG-IF API (Product) |
+|-------|------------------------|---------------------|
+| **Identifier** | `_id`, `id` | `local_identifier` |
+| **Entity Type** | Implicit (document) | `entity_type: "product"` |
+| **Type Classification** | `additional_type`, `original_document_types` | `product_type` (literature, research data, research software, other) |
+| **Title** | `headline` (array with lang, text, translated) | `titles` (object: {lang: [strings]}) |
+| **Abstract** | `abstract` (array with lang, text, translated) | `abstracts` (object: {lang: [strings]}) |
+| **Authors** | `author` (array: {id, fullname, agg}) | `contributions` (array: {by, rank, role}) |
+| **Topics** | `topic` (object), `knows_about` (array) | `topics` (array: {term, provenance: [{associated_with, trust}]}) |
+| **Identifiers** | `doi`, `identifier`, `issn`, `isbn`, `handle` (separate fields) | `identifiers` (array: {value, scheme}) |
+| **Publication Date** | `date_published`, `datestamp`, `date_facets` | In `manifestations.dates.publication` |
+| **Access Rights** | `conditions_of_access`, `original_conditions_of_access` | In `manifestations.access_rights` |
+| **License** | `license`, `original_license` | In `manifestations.licence` |
+| **Language** | `in_language`, `original_languages` | Embedded in titles/abstracts keys |
+| **Full Text** | `full_text` | ❌ Not available |
+| **Keywords** | `keywords`, `discarded_keywords` | ❌ Not available |
+| **Contributors** | `contributor`, `discarded_authors` | In `contributions` array |
+| **Publisher** | `publisher`, `producer` | In `contributions` (role: "publisher") |
+| **Provider** | `provider` | ❌ Not available |
+| **URL** | `url`, `main_entity_of_page` | In `manifestations.identifiers` |
+| **Clustering** | `is_cluster`, `cluster_id`, `cluster_children_count`, `is_duplicate` | ❌ Not available |
+| **Mentions** | `mentions`, `original_mentions` | ❌ Not available |
+| **Coverage** | `spatial_coverage`, `temporal_coverage` | ❌ Not available |
+| **Manifestations** | ❌ Not available | `manifestations` (array: {type, identifiers, dates, access_rights, licence}) |
+
+## Data Model - Authors
+
+| Field | Standard API | SKG-IF API |
+|-------|-------------|------------|
+| **Authors Endpoint** | ✅ `/api/authors` with full profile data | ❌ Not available as separate entity |
+| **Identifier** | `id`, `identifier`, `go_triple_id` | Only as contributor in products |
+| **Name** | `fullname`, `given_name`, `family_name` | Only `by` field in contributions |
+| **Registration** | `registered_user` (boolean) | ❌ Not tracked |
+| **Documents** | `number_of_documents`, `author_of` (array) | ❌ Not available |
+| **Topics** | `topic` (array) | ❌ Not available |
+| **Profile** | `description`, `photo`, `pronouns`, `url` | ❌ Not available |
+| **Collaboration** | `open_to_collaboration` | ❌ Not available |
+| **Expertise** | `knows_about`, `has_occupation`, `knows_language` | ❌ Not available |
+| **Affiliation** | `current_organization`, `current_role` | ❌ Not available |
+
+## Data Model - Projects
+
+| Field | Standard API | SKG-IF API |
+|-------|-------------|------------|
+| **Projects Endpoint** | ✅ `/api/projects` | ❌ Not available |
+| **All Project Fields** | Full support (name, description, dates, funder, funding_scheme, organization, sponsor, topics, keywords, etc.) | ❌ Not available |
+
+## Data Model - Users
+
+| Field | Standard API | SKG-IF API |
+|-------|-------------|------------|
+| **Users Endpoint** | ✅ `/api/users` | ❌ Not available |
+| **All User Fields** | Full support (profile, preferences, notifications, skills, languages, roles, etc.) | ❌ Not available |
+
+## Semantic Web & Interoperability
+
+| Feature | Standard API | SKG-IF API |
+|---------|-------------|------------|
+| **JSON-LD Context** | Custom GoTriple context | Standard SKG-IF context: `https://w3id.org/skg-if/context/skg-if.json` |
+| **Vocabulary** | Schema.org based, GoTriple extensions | SKG-IF standardized vocabulary |
+| **Ontology** | GoTriple ontology URIs | SKG-IF ontology URIs (e.g., `https://w3id.org/skg-if/...`) |
+| **Provenance Tracking** | ❌ Not explicitly tracked | ✅ `provenance` array with `associated_with` and `trust` scores |
+| **Cross-platform Compatibility** | GoTriple-specific | ✅ Compatible with OpenAIRE, EOSC, other SKG-IF platforms |
+
+## Special Features
+
+| Feature | Standard API | SKG-IF API |
+|---------|-------------|------------|
+| **Aggregations/Facets** | ✅ Rich aggregation support with include/exclude, size, sort | ❌ Not available |
+| **Sorting** | ✅ Multiple fields (name, date, relevance) | ❌ Not available |
+| **Full-text Search** | ✅ Elasticsearch-powered with `q` parameter | ✅ Limited via `cf.search.title` and `cf.search.title_abstract` filters |
+| **POST Method Queries** | ✅ Complex JSON body queries | ❌ Not available |
+| **Duplicate Detection** | ✅ `is_duplicate`, `include_duplicates` | ❌ Not available |
+| **Clustering** | ✅ Document clustering support | ❌ Not available |
+| **User Claims** | ✅ `claimable_by`, `suggested_claims_for` | ❌ Not available |
+| **Manifestations** | ❌ Not available | ✅ Multiple product formats/versions |
+| **Content Types** | Flat structure | ✅ Ontology-based with URIs and labels |
+
+## Example Query Comparison
+
+### Search for Literature about "Open Science"
+
+**Standard API:**
+```
+GET /api/documents?q=open%20science&fq=type:Article;year:2020,2024&aggs=topic,size=10&sort=publication_date:desc&page=1&size=25
+```
+
+**SKG-IF API:**
+```
+GET /api/skg-if/products?filter=product_type:literature,cf.search.title_abstract:open science&page=1&page_size=25
+```
+
+### Response Structure Comparison
+
+**Standard API (JSON):**
+```json
+{
+  "data": [{
+    "_id": "123",
+    "headline": [{"lang": "en", "text": "Open Science Practices"}],
+    "author": [{"id": "author_1", "fullname": "John Doe"}],
+    "date_published": "2023-01-15"
+  }],
+  "meta": {
+    "current_page": 1,
+    "total": 150
+  },
+  "aggs": {
+    "topic": [{"key": "socio", "doc_count": 45}]
+  }
+}
+```
+
+**SKG-IF API (JSON-LD):**
+```json
+{
+  "@context": "https://w3id.org/skg-if/context/skg-if.json",
+  "@graph": [{
+    "local_identifier": "123",
+    "entity_type": "product",
+    "product_type": "literature",
+    "titles": {"en": ["Open Science Practices"]},
+    "contributions": [{"by": "John Doe", "role": "author", "rank": 1}],
+    "manifestations": [{
+      "dates": {"publication": "2023-01-15"}
+    }]
+  }],
+  "meta": {
+    "count": 150,
+    "page": 1,
+    "page_size": 10
+  }
+}
+```
+
+## Use Case Recommendations
+
+| Use Case | Recommended API | Reason |
+|----------|----------------|--------|
+| Building GoTriple web application | **Standard API** | Full feature set, aggregations, sorting, multiple entities |
+| Integrating with other knowledge graphs | **SKG-IF API** | Standardized format, interoperability focus |
+| Faceted search interface | **Standard API** | Aggregations support |
+| Simple product discovery | **SKG-IF API** | Simpler query structure |
+| Author/User profiles | **Standard API** | Only option with author/user data |
+| Project discovery | **Standard API** | Only option with project data |
+| Semantic web applications | **SKG-IF API** | Standard JSON-LD, ontology URIs |
+| Advanced filtering & sorting | **Standard API** | Rich query capabilities |
+| Cross-platform data exchange | **SKG-IF API** | SKG-IF specification compliance |
+| Research about specific topics | **Standard API** | Better search and filtering |
+
+## Migration Path
+
+If you need both approaches:
+
+1. **Start with Standard API** for development and feature-rich queries
+2. **Add SKG-IF API** when you need to:
+   - Exchange data with other SKG platforms
+   - Provide standardized semantic web output
+   - Integrate with EOSC/OpenAIRE infrastructure
+3. **Use both** in parallel where Standard API powers your UI/UX and SKG-IF provides interoperability
+
+## Documentation URLs
+
+- **Standard API**: https://api.gotriple.eu/api/docs?api-docs.json
+- **SKG-IF API**: https://api.gotriple.eu/api/skg-if/docs?skg-if-api-docs.json
+- **SKG-IF Specification**: https://w3id.org/skg-if
